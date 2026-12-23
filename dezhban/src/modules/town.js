@@ -8,33 +8,34 @@ export default {
     this._bridge(ctx, b); b.commit();
   },
   _frame(x, z, yaw) { const c = Math.cos(yaw), s = Math.sin(yaw); return (lx, lz) => [x + lx * c + lz * s, z - lx * s + lz * c]; },
-  _finial(b, L, y, zf) { // نوک برنجی با کاشی، روی خط‌الرأس
-    const [a, c] = L(0, zf); b.beam([a, y - 0.5, c], [a, y + 0.55, c], 0.13, 'wood', [0.7, 0.6, 0.45]); b.box({ x: a, z: c, y: y + 0.5, w: 0.26, h: 0.26, d: 0.26, mat: 'tile', solid: false }); b.cylinder({ x: a, z: c, y: y + 0.76, r: 0.07, rTop: 0.01, h: 0.4, seg: 6, mat: 'gold', solid: false });
+  /** سر اسب‌های تراشیدهٔ ضربدری روی نوک سقف، نشان خانه‌های روهان. sl شیب سقف (بلندی به نیم‌پهنا) */
+  _finial(b, L, y, zf, sl = 1.2, k = 1) {
+    const n = Math.hypot(1, sl), ux = 1 / n, uy = sl / n, g = [2.1, 1.5, 0.75], q = (lx, yy, o = 0) => { const [a, c] = L(lx, zf + o); return [a, yy, c]; };
+    for (const s of [1, -1]) { const e = 1.05 * k, X = s * ux * e, Y = y + uy * e; b.beam(q(-s * ux * 1.3 * k, y - uy * 1.3 * k, s * 0.06), q(X, Y, s * 0.06), 0.17 * k, 'wood', g, 0.24 * k); b.beam(q(X - s * 0.05 * k, Y - 0.04, s * 0.06), q(X + s * 0.5 * k, Y - 0.2 * k, s * 0.06), 0.15 * k, 'wood', g, 0.2 * k); b.beam(q(X - s * 0.04 * k, Y, s * 0.06), q(X - s * 0.1 * k, Y + 0.24 * k, s * 0.06), 0.07 * k, 'wood', g); }
   },
-  house(b, W, x, y, z, yaw, w, l) {
-    const L = this._frame(x, z, yaw), H = 2.5, rh = w * 0.62, r = b.rand, plank = r() < 0.4, wall = plank ? 'wood' : 'plaster', col = plank ? b.tone(0.85, 0.2) : b.tone(0.92, 0.16), dark = [0.55, 0.5, 0.45];
-    b.box({ x, z, y: y - 0.8, w: w + 0.5, h: 1.15, d: l + 0.5, yaw }); b.box({ x, z, y: y + 0.35, w, h: H, d: l, yaw, mat: wall, col, shade: 0.2 });
-    b.gable({ x, z, y: y + 0.35 + H, w, d: l, h: rh, yaw, endMat: wall, over: 0.75, thick: 0.38, sag: 0.16 });
-    const post = (lx, lz) => { const [a, c] = L(lx, lz); b.box({ x: a, z: c, y: y + 0.35, w: 0.26, h: H + 0.05, d: 0.26, yaw, mat: 'wood', col: dark, solid: false }); };
-    for (const sx of [1, -1]) for (let i = 0; i <= 3; i++) post((sx * w) / 2, l * (i / 3 - 0.5));
-    for (const f of [1, -1]) { const zf = f * (l / 2 + 0.03), q = (lx, yy) => { const [a, c] = L(lx, zf); return [a, yy, c]; }, by = y + 0.35 + H;
-      b.beam(q(-w / 2, by), q(w / 2, by), 0.24, 'wood', dark); b.beam(q(-w / 2, y + 0.45), q(w / 2, y + 0.45), 0.2, 'wood', dark); b.beam(q(0, by), q(0, by + rh - 0.2), 0.2, 'wood', dark);
-      b.beam(q(-w / 4, by), q(0, by + rh * 0.55), 0.15, 'wood', dark); b.beam(q(w / 4, by), q(0, by + rh * 0.55), 0.15, 'wood', dark);
-      for (const s of [1, -1]) if (f < 0) b.beam(q((s * w) / 2, y + 0.5), q(s * w * 0.18, by), 0.15, 'wood', dark);
-      this._finial(b, L, by + rh + 0.5, f * (l / 2 + 0.6)); }
-    const face = (lx, lz, ww, hh, yy, mat, t = 0.12, ry = yaw, c) => { const [a, d] = L(lx, lz); b.box({ x: a, z: d, y: yy, w: ww, h: hh, d: t, yaw: ry, mat, solid: false, col: c }); };
-    const zf = l / 2; face(0, zf + 0.03, 1.34, 2.16, y + 0.35, 'wood', 0.16, yaw, dark); face(0, zf + 0.07, 1.08, 2, y + 0.35, 'wood', 0.18, yaw, [1.15, 1, 0.8]); face(0, zf + 0.12, 1.1, 0.09, y + 0.85, 'iron', 0.14); face(0, zf + 0.12, 1.1, 0.09, y + 1.8, 'iron', 0.14);
-    { const [a, d] = L(0, zf + 0.65); b.box({ x: a, z: d, y: y - 0.3, w: 1.9, h: 0.48, d: 0.9, yaw, mat: 'pave' }); }
-    for (const s of [1, -1]) { face(s * w * 0.32, zf + 0.03, 0.86, 0.9, y + 1.42, 'wood', 0.14, yaw, dark); face(s * w * 0.32, zf + 0.06, 0.66, 0.7, y + 1.52, 'window', 0.14);
-      for (const o of [-0.22, 0.22]) { face((s * w) / 2 + s * 0.03, o * l, 0.9, 0.95, y + 1.4, 'wood', 0.14, yaw + Math.PI / 2, dark); face((s * w) / 2 + s * 0.06, o * l, 0.7, 0.75, y + 1.5, 'window', 0.14, yaw + Math.PI / 2); } }
-    { const [a, d] = L(w * 0.24, -l * 0.2); b.box({ x: a, z: d, y: y + H, w: 0.95, h: rh + 1.2, d: 0.95, yaw, solid: false, top: [0.8, 0.8] }); W.addFire({ x: a, y: y + H + rh + 1.3, z: d, flame: false, smoke: true, power: 0 }); }
-    { const [a, d] = L(0.95, zf + 0.35); W.addFire({ x: a, y: y + 2.55, z: d, size: 0.4, bracket: false, power: 0.7 }); b.box({ x: a, z: d, y: y + 2.38, w: 0.12, h: 0.12, d: 0.6, yaw, mat: 'iron', solid: false }); }
+  /** خانهٔ روهان: دیوار تخته‌ای، سقف کاهی بلند، دودکش چوبی روی خط‌الرأس. hall=true تالار با ستون و نوار زرین */
+  house(b, W, x, y, z, yaw, w, l, hall = false) {
+    const L = this._frame(x, z, yaw), H = hall ? 4 : 2.3, rh = w * (hall ? 0.56 : 0.68), r = b.rand, plank = hall || r() < 0.75, wall = plank ? 'wood' : 'plaster', col = plank ? b.tone(hall ? 1.75 : 1.4, 0.24) : b.tone(1, 0.12), dark = [1.15, 0.88, 0.62], gold = [1.5, 1.4, 1.2], sl = rh / (w / 2), over = hall ? 1.2 : 0.9, y1 = y + 0.35 + H;
+    b.box({ x, z, y: y - 0.8, w: w + 0.6, h: 1.15, d: l + 0.6, yaw }); b.box({ x, z, y: y + 0.35, w, h: H, d: l, yaw, mat: wall, col, shade: 0.2 });
+    b.gable({ x, z, y: y1, w, d: l, h: rh, yaw, endMat: wall, over, thick: 0.5, sag: hall ? 0.1 : 0.2, col: b.tone(1.18, 0.14) });
+    const at = (lx, lz, yy) => { const [a, c] = L(lx, lz); return [a, yy, c]; }, post = (lx, lz, t = 0.28, h = H + 0.05, c = dark) => { const [a, d] = L(lx, lz); b.box({ x: a, z: d, y: y + 0.35, w: t, h, d: t, yaw, mat: 'wood', col: c, solid: false }); }, n = hall ? 6 : 3;
+    for (const s of [1, -1]) { for (let i = 0; i <= n; i++) post((s * w) / 2, l * (i / n - 0.5), hall ? 0.42 : 0.28); b.beam(at((s * w) / 2 + s * 0.06, -l / 2, y1 - 0.12), at((s * w) / 2 + s * 0.06, l / 2, y1 - 0.12), 0.2, 'wood', dark); }
+    for (const f of [1, -1]) { const zf = f * (l / 2 + 0.05); b.beam(at(-w / 2, zf, y1), at(w / 2, zf, y1), 0.26, 'wood', dark); b.beam(at(-w / 2, zf + f * 0.1, y1 + 0.02), at(w / 2, zf + f * 0.1, y1 + 0.02), 0.12, 'gold', gold); b.beam(at(0, zf, y1), at(0, zf, y1 + rh - 0.2), 0.22, 'wood', dark); for (const s of [1, -1]) b.beam(at((s * w) / 4, zf, y1), at((s * w) / 4, zf, y1 + rh * 0.48), 0.16, 'wood', dark);
+      // تخته‌های لبهٔ سقف، تا سر اسب‌ها بالا می‌روند
+      const ze = f * (l / 2 + over + 0.06), ex = w / 2 + over; for (const s of [1, -1]) b.beam(at(s * ex, ze, y1 - over * sl + 0.2), at(0, ze, y1 + rh + 0.25), 0.12, 'wood', dark, 0.42); this._finial(b, L, y1 + rh + 0.32, ze + f * 0.05, sl, hall ? 1.7 : 1); }
+    const face = (lx, lz, ww, hh, yy, mat, t = 0.12, ry = yaw, c) => { const [a, d] = L(lx, lz); b.box({ x: a, z: d, y: yy, w: ww, h: hh, d: t, yaw: ry, mat, solid: false, col: c }); }, zf = l / 2, dw = hall ? 2.4 : 1.1, dh = hall ? 2.9 : 1.95;
+    face(0, zf + 0.03, dw + 0.34, dh + 0.2, y + 0.35, 'wood', 0.18, yaw, dark); face(0, zf + 0.08, dw, dh, y + 0.35, 'wood', 0.2, yaw, [0.8, 1.35, 0.75]); for (const h of [0.45, dh - 0.5]) face(0, zf + 0.13, dw, 0.09, y + 0.35 + h, 'iron', 0.18); for (const s of [1, -1]) face(s * (dw / 2 + 0.1), zf + 0.1, 0.09, dh + 0.1, y + 0.35, 'gold', 0.2, yaw, gold);
+    { const [a, d] = L(0, zf + 0.7); b.box({ x: a, z: d, y: y - 0.3, w: dw + 0.9, h: 0.48, d: 1, yaw, mat: 'pave' }); }
+    for (const o of hall ? [-0.34, -0.12, 0.12, 0.34] : [-0.22, 0.22]) for (const s of [1, -1]) { face((s * w) / 2 + s * 0.03, o * l, 0.8, 0.7, y + H * 0.62, 'wood', 0.16, yaw + Math.PI / 2, dark); face((s * w) / 2 + s * 0.06, o * l, 0.58, 0.48, y + H * 0.62 + 0.11, 'window', 0.16, yaw + Math.PI / 2); }
+    if (hall) for (const s of [1, -1]) for (const o of [0.22, 0.44]) { const [a, d] = L(s * w * o, zf + 1); b.cylinder({ x: a, z: d, y: y - 0.3, r: 0.26, rTop: 0.2, h: H + 0.6, seg: 10, mat: 'wood', col: [1.9, 1.35, 0.8] }); for (const h of [0.9, H - 0.4]) b.cylinder({ x: a, z: d, y: y + h, r: 0.3, h: 0.16, seg: 10, mat: 'gold', solid: false }); }
+    { const [a, d] = L(0, -l * 0.16), t = y1 + rh; b.box({ x: a, z: d, y: t - 0.3, w: 0.8, h: 1, d: 1.5, yaw, mat: 'wood', col: dark, solid: false }); b.gable({ x: a, z: d, y: t + 0.75, w: 0.9, d: 1.6, h: 0.5, yaw, over: 0.25, thick: 0.16 }); W.addFire({ x: a, y: t + 1.3, z: d, flame: false, smoke: true, power: 0 }); }
+    for (const s of hall ? [1, -1] : [1]) { const [a, d] = L(s * (dw / 2 + 0.45), zf + 0.35); W.addFire({ x: a, y: y + 2.55, z: d, size: 0.4, bracket: false, power: 0.7 }); b.box({ x: a, z: d, y: y + 2.38, w: 0.12, h: 0.12, d: 0.6, yaw, mat: 'iron', solid: false }); }
   },
   stable(b, W, x, y, z, yaw, w, l) {
     const L = this._frame(x, z, yaw), box = (lx, lz, o) => { const [a, d] = L(lx, lz); b.box({ x: a, z: d, yaw, ...o }); };
     box(0, -l / 2 + 0.1, { y: y - 0.5, w, h: 3.3, d: 0.2, mat: 'wood' }); box(0, l / 2 - 0.1, { y: y - 0.5, w, h: 3.3, d: 0.2, mat: 'wood' }); box(-w / 2 + 0.1, 0, { y: y - 0.5, w: 0.2, h: 3.3, d: l, mat: 'wood' });
     for (let i = 0; i <= 4; i++) { const lz = (i / 4 - 0.5) * (l - 0.4); box(w / 2 - 0.15, lz, { y: y - 0.5, w: 0.28, h: 3.3, d: 0.28, mat: 'wood', col: [0.6, 0.55, 0.5] }); if (i && i < 4) box(-0.4, lz, { y, w: w - 1.2, h: 1.5, d: 0.12, mat: 'wood' }); if (i < 4) box(w / 2 - 0.15, lz + (l - 0.4) / 8, { y: y + 0.95, w: 0.12, h: 0.14, d: (l - 0.4) / 4, mat: 'wood', solid: true }); }
-    b.gable({ x, z, y: y + 2.8, w, d: l, h: 3, yaw, endMat: 'wood', over: 0.8, thick: 0.35, sag: 0.2 }); for (const f of [1, -1]) this._finial(b, L, y + 6.2, f * (l / 2 + 0.83));
+    b.gable({ x, z, y: y + 2.8, w, d: l, h: 3, yaw, endMat: 'wood', over: 0.8, thick: 0.35, sag: 0.2 }); for (const f of [1, -1]) this._finial(b, L, y + 6.2, f * (l / 2 + 0.88), 1, 0.85);
     for (let i = 0; i < 4; i++) box(-w / 2 + 0.8, (i / 4 - 0.375) * l, { y, w: 0.8, h: 0.6, d: 1.4, mat: 'thatch' });
   },
   smithy(b, W, x, y, z, yaw, w, l) {

@@ -8,7 +8,7 @@ import { REALM } from './realm.js';
 // ---- حکومت‌های بزرگ آردا. سرهنگ‌های محلی هفت‌آتش سرجایشان می‌مانند.
 const POWERS = {
   gondor: { name: 'گوندور', color: '#c8d4e8', banner: { bg: '#1c2a44', fg: '#f2f5ea', trim: '#c8d4e8', sign: 'leaf' }, rel: 15 },
-  rohan: { name: 'روهان', color: '#7a9a4a', banner: { bg: '#23402a', fg: '#f0e6c0', trim: '#d9a53c', sign: 'ibex' }, rel: 30 },
+  rohan: { name: 'روهان', color: '#7a9a4a', banner: { bg: '#23402a', fg: '#f0e6c0', trim: '#d9a53c', sign: 'horse' }, rel: 30 }, // نشان اسب: سواران روهان، پرچم‌های اسب‌سری با drawHorse
   isengard: { name: 'آیزنگارد', color: '#8a8a86', banner: { bg: '#141414', fg: '#e8e4da', trim: '#5a5a5a', sign: 'sun' }, hostile: true },
   mordor: { name: 'موردور', color: '#d43e1e', banner: { bg: '#1a0d0a', fg: '#d43e1e', trim: '#4a1a0c', sign: 'ember' }, hostile: true },
   harad: { name: 'هاراد', color: '#d9a53c', banner: { bg: '#7a2b20', fg: '#f0c04e', trim: '#24565e', sign: 'sun' }, hostile: true },

@@ -7,7 +7,8 @@ export default {
   init(ctx) { ctx.state.flags ??= {}; Object.assign(this, { i: 0, s: 0, intro: false, poem: false }); },
   ready(ctx) {
     const E = ctx.events; ctx.services.quests = { state: this, get mission() { return MISSIONS[this.state.i]; } };
-    E.on('ui:play', () => { if (ctx.state.scene) return; if (!this.intro) this._scene(ctx, 'prologue', () => { this.intro = true; E.emit('player:teleport', { ...ctx.layout.spawn, pitch: 0.05 }); E.emit('quest:start', MISSIONS[this.i]); this._enter(ctx); }); else this._enter(ctx); });
+    E.on('ui:play', () => { if (ctx.state.scene) return; const H = ctx.services.hero; if (!this.intro && H && !H.skip && !H.d && !H.on) { H.pending = true; return; } this._begin(ctx); }); // اول قهرمان ساخته می‌شود، بعد پردهٔ اول
+    E.on('quest:progress', () => { const H = ctx.services.hero; if (H?.pending && H.d) { H.pending = false; this.defer = true; } }); // ذخیرهٔ خودکار اول برود، بعد پردهٔ اول
     E.on('npc:talk', ({ npc }) => { const D = ctx.services.dialog, st = this.step; if (!D) return; if (st?.t === 'talk' && st.who === npc) return D.talk(npc, st.lines, () => { if (st.take && ctx.services.storage?.items) ctx.services.storage.use(st.take); if (st.hour !== undefined) { const h = ctx.state.hours; if (h > 5 && h < st.hour) E.emit('time:skip', st.hour - h); } this._advance(ctx); }); if (this.i >= MISSIONS.length && ctx.services.siege?.talk(npc)) return; const o = IDLE[npc] || {}, k = Object.keys(o).map(Number).filter((n) => n <= this.i).pop(); if (o[k]) D.talk(npc, [[npc, o[k]]]); });
     E.on('device:lit', () => { this._goal(ctx); if (this.step?.t === 'use' && this._left(ctx) === 0) setTimeout(() => this._advance(ctx), 900); }); E.on('storage:change', () => this._goal(ctx)); E.on('inventory:change', () => this._goal(ctx)); E.on('story:refresh', () => this._goal(ctx));
     for (const e of new Set(MISSIONS.flatMap((m) => m.steps).filter((q) => q.t === 'event').map((q) => q.e))) E.on(e, () => { if (this.step?.t === 'event' && this.step.e === e && !this.wait) this.wait = this.step.wait || 0.01; });
@@ -36,7 +37,9 @@ export default {
       else if (st.t === 'store') { const a = ctx.services.inventory?.items || {}, b = ctx.services.storage?.items || {}, ks = Object.entries(st.items); sub = ks.map(([k, n]) => `${ITEMS[k].name} ${fa(Math.min(n, (a[k] || 0) + (b[k] || 0)))} از ${fa(n)}`).join('، '); const all = ks.every(([k, n]) => (b[k] || 0) >= n); if (all && !this.wait) this.wait = 0.8; if (ks.every(([k, n]) => (a[k] || 0) + (b[k] || 0) >= n)) { const s = W.interactables.find((q) => q.id === 'storage'); if (s) g = { x: s.x, y: s.y + 1.6, z: s.z }; text = 'بارت را در انبار شهر خالی کن'; } } }
     const X = !m && this.intro ? ctx.services.siege?.goal() : null; S.goal = X ? X.g : g; const q = X ? X.q : { title: m ? m.title : this.intro ? 'فصل اول تمام شد' : '', text: st ? text : m ? '' : 'آزادی. دژ را بگرد و سنگ‌نوشته‌ها را پیدا کن', sub }, k = JSON.stringify(q); if (k !== this.gk) { this.gk = k; ctx.events.emit('quest:goal', q); }
   },
-  update(dt, ctx) {
+  _begin(ctx) { if (this.intro) return this._enter(ctx); this._scene(ctx, 'prologue', () => { this.intro = true; ctx.events.emit('player:teleport', { ...ctx.layout.spawn, pitch: 0.05 }); ctx.events.emit('quest:start', MISSIONS[this.i]); this._enter(ctx); }); },
+
+  update(dt, ctx) { if (this.defer && !ctx.state.scene) { this.defer = false; this._begin(ctx); }
     const S = ctx.state, p = ctx.player, st = this.step; if (S.paused || S.scene || !p) return; if (this.wait > 0 && (this.wait -= dt) <= 0) { this.wait = 0; return this._advance(ctx); } if (this.wait2 > 0 && (this.wait2 -= dt) <= 0) this._scene(ctx, 'poem');
     if (st?.t === 'goto' && Math.hypot(p.x - st.x, p.z - st.z) < st.r && Math.abs(p.y - st.y) < 4) return this._advance(ctx); if ((this.gt = (this.gt || 0) - dt) <= 0) { this.gt = 1; this._goal(ctx); if (st?.t === 'use' && this._left(ctx) === 0) this.wait ||= 1.2; }
   },
