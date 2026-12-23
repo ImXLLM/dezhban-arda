@@ -10,7 +10,7 @@ const css = `
 .map .card ul{list-style:none;padding:0;margin:12px 0 0;border-top:1px solid rgba(239,230,207,.15);padding-top:9px}.map .card li{margin-bottom:7px;font-size:13.5px;line-height:1.7}.map .card li small{color:#a9a48a;display:block;font-size:12px}
 .map .zb{position:absolute;left:18px;bottom:18px;display:flex;gap:6px}#ui .map .zb button{padding:9px 14px;border-radius:3px;background:rgba(15,22,14,.93);font-size:14px}
 @media(max-height:480px){#ui .map .card{max-height:68vh;align-self:flex-start;margin-top:4vh;padding:12px 16px}.map .card h2{font-size:26px}}@media(max-width:860px) and (orientation:portrait){.map{flex-direction:column;gap:8px}.map canvas{width:min(94vw,58vh);height:min(94vw,58vh)}#ui .map .card{width:min(94vw,58vh);max-height:32vh;padding:12px 16px}}`;
-const TYPE = { home: 'دژ', village: 'روستا', town: 'شهر', port: 'بندر', inn: 'کاروان‌سرا', camp: 'اردو', fort: 'دژ جنگی', ruin: 'ویرانه' };
+const TYPE = { home: 'دژ', village: 'روستا', town: 'شهر', port: 'بندر', inn: 'کاروان‌سرا', camp: 'اردو', fort: 'دژ جنگی', ruin: 'ویرانه', poi: 'نقطهٔ دیدنی', cave: 'غار' };
 export default {
   id: 'map', label: 'کشیدن نقشه',
   ready(ctx) {

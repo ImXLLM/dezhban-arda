@@ -23,9 +23,10 @@ const segD = (x, z, a, b) => { const ex = b[0] - a[0], ez = b[1] - a[1], t = cla
 export class Realm {
   /** home: تابع ارتفاع ناحیهٔ دست‌ساز دژ */
   constructor(data, home) {
-    this.data = data; this.home = home; this.half = data.size / 2; this.coast = table(data.coast); this.sea = data.sea; this._w = new Float64Array(data.regions.length);
-    // هر رشته‌کوه یک جعبهٔ محدود می‌گیرد تا ارتفاعِ دور، کار هرس ارزان داشته باشد (مقیاس قاره)
-    this.data.ranges = data.ranges.map((g) => { let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const [px, pz] of g.pts) { x0 = Math.min(x0, px); z0 = Math.min(z0, pz); x1 = Math.max(x1, px); z1 = Math.max(z1, pz); } return { ...g, bb: [x0 - g.w, z0 - g.w, x1 + g.w, z1 + g.w] }; });
+    // رشته‌کوه‌ها جعبهٔ محدود می‌گیرند تا ارتفاعِ دور، کار هرس ارزان داشته باشد (مقیاس قاره).
+    // روی نسخهٔ خودِ Realm ساخته می‌شود، نه روی دادهٔ صاحب — وگرنه validate() دادهٔ ویرایشگر را آلوده می‌کند
+    this.data = { ...data, ranges: data.ranges.map((g) => { let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const [px, pz] of g.pts) { x0 = Math.min(x0, px); z0 = Math.min(z0, pz); x1 = Math.max(x1, px); z1 = Math.max(z1, pz); } return { ...g, bb: [x0 - g.w, z0 - g.w, x1 + g.w, z1 + g.w] }; }) };
+    this.home = home; this.half = data.size / 2; this.coast = table(data.coast); this.sea = data.sea; this._w = new Float64Array(data.regions.length);
     this.places = data.settlements.map((s) => ({ ...s })); this.byId = new Map(this.places.map((s) => [s.id, s]));
     for (const s of this.places) if (s.type !== 'home') s.y = Math.max(this.sea + 1.6, this.raw(s.x, s.z)); else s.y = 0;
     // رودها: سطح آب هیچ‌وقت بالا نمی‌رود
@@ -139,7 +140,11 @@ export function validate(data, home) {
   for (const s of data.settlements) { if (!s.id || ids.has(s.id)) add('error', `شناسهٔ تکراری یا خالی: ${s.id || s.name}`, s.x, s.z); ids.add(s.id); if (Math.abs(s.x) > half - 200 || Math.abs(s.z) > half - 200) add('error', `«${s.name}» بیرون از مرز دنیاست`, s.x, s.z); if (s.owner && !data.factions[s.owner]) add('error', `حکومت ناشناخته برای «${s.name}»`, s.x, s.z); }
   if (!data.settlements.some((s) => s.type === 'home')) add('error', 'ناحیهٔ شروع (home) حذف شده'); for (const r of data.routes) for (const k of ['a', 'b']) if (!ids.has(r[k])) add('error', `راه ${r.id} به آبادی ناموجود می‌رسد: ${r[k]}`, r.pts[0]?.[0], r.pts[0]?.[1]);
   if (out.some((o) => o.level === 'error')) return { issues: out, realm: null };
-  R = new Realm(data, home); for (const s of R.places) { if (s.type === 'home') continue; if (R.raw(s.x, s.z) < data.sea + 0.3) add('warn', `زمین «${s.name}» زیر سطح دریاست و خودکار بالا آورده شد`, s.x, s.z); for (const q of R.places) if (q !== s && q.id > s.id && hyp(q.x - s.x, q.z - s.z) < (s.r + q.r) * 1.2) add('warn', `«${s.name}» و «${q.name}» روی هم افتاده‌اند`, s.x, s.z); if (hyp(s.x, s.z) < 230 + s.r) add('error', `«${s.name}» داخل ناحیهٔ دژ افتاده`, s.x, s.z); if (!data.routes.some((r) => r.a === s.id || r.b === s.id)) add('warn', `«${s.name}» به هیچ راهی وصل نیست`, s.x, s.z); }
+  R = new Realm(data, home); for (const s of R.places) { if (s.type === 'home') continue; if (R.raw(s.x, s.z) < data.sea + 0.3) add('warn', `زمین «${s.name}» زیر سطح دریاست و خودکار بالا آورده شد`, s.x, s.z); for (const q of R.places) if (q !== s && q.id > s.id && hyp(q.x - s.x, q.z - s.z) < (s.r + q.r) * 1.2) add('warn', `«${s.name}» و «${q.name}» روی هم افتاده‌اند`, s.x, s.z); if (hyp(s.x, s.z) < 230 + s.r) add('error', `«${s.name}» داخل ناحیهٔ دژ افتاده`, s.x, s.z); if (!data.routes.some((r) => r.a === s.id || r.b === s.id)) add('warn', `«${s.name}» به هیچ راهی وصل نیست`, s.x, s.z);
+    // برخورد با رود: مرکز آبادی در بستر خیس یعنی ساختمان‌ها زیر آب (ویرانه/بندر می‌تواند روی گذر رود باشد، مثل اوسیلیات)
+    const rv = R.riverIx.near(s.x, s.z); if (rv && rv.dist < rv.o.w && s.type !== 'ruin' && s.type !== 'port') add('error', `«${s.name}» روی بستر رود افتاده — جایش را عوض کن`, s.x, s.z); else if (rv && rv.dist < rv.o.w + 12) add('warn', `«${s.name}» تنگ با رود افتاده؛ سیل ساختمان‌ها را می‌گیرد`, s.x, s.z); }
+  // مرز تند اقلیمی: دو منطقه با بلندی پایهٔ ناسازگار که زیادی روی هم افتاده‌اند — پرتگاه مصنوعی می‌سازند
+  for (let i = 0; i < data.regions.length; i++) for (let j = i + 1; j < data.regions.length; j++) { const a = data.regions[i], b = data.regions[j]; if (Math.abs(a.base - b.base) > 45 && hyp(a.x - b.x, a.z - b.z) < (a.r + b.r) * 0.5) add('warn', `مرز تند اقلیمی میان «${a.name}» و «${b.name}» — زمین ناگهان دیوار می‌شود`, (a.x + b.x) / 2, (a.z + b.z) / 2); }
   for (const r of R.roads) { let m = 0, at = null; for (let i = 1; i < r.pts.length; i++) { const a = r.pts[i - 1], b = r.pts[i], g = Math.abs(b.y - a.y) / hyp(b.x - a.x, b.z - a.z); if (g > m) { m = g; at = b; } } if (m > 0.3) add('warn', `شیب راه ${r.id} زیاد است (${Math.round(m * 100)}٪)`, at.x, at.z); }
   return { issues: out, realm: R };
 }
