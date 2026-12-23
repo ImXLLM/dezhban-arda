@@ -14,7 +14,7 @@ export default {
   id: 'ground', label: 'گستردن سرزمین',
   init(ctx) {
     this.ctx = ctx; const W = ctx.world; this.homeH = W._height; this.model = ctx.services.terrain?.model || createHeightModel(ctx.layout); this.mat = ctx.services.terrain ? null : terrainMaterial(ctx); ctx.services.ground = this;
-    this.tiles = new Map(); this.root = new THREE.Group(); this.root.name = 'ground'; this.root.userData.global = true; ctx.scene.add(this.root); this._index();
+    this.tiles = new Map(); this.buildR = 2800; this.root = new THREE.Group(); this.root.name = 'ground'; this.root.userData.global = true; ctx.scene.add(this.root); this._index();
     this.stats = { built: 0, freed: 0, ms: 0, worst: 0 }; this.setRealm(new Realm(loadRealm(), this.model.height));
     const E = this.realm.data.home.half; W.setHeightProvider((x, z) => { if (x >= -E && x <= E && z >= -E && z <= E) return this.homeH(x, z); return this._at(x, z); });
     const inner = W.regionAt.bind(W); W.regionAt = (x, y, z) => { if (this.realm.inHome(x, z)) return inner(x, y, z); const p = this.realm.placeAt(x, z); return p || this.realm.regionAt(x, z); };
@@ -25,7 +25,7 @@ export default {
   },
   /** جابه‌جا کردن کل سرزمین (ویرایشگر): کاشی‌ها از نو ساخته می‌شوند */
   setRealm(R) {
-    const ctx = this.ctx, W = ctx.world; this.realm = R; W.sea = R.sea; W.bound = R.half - 60; ctx.services.realmMap = R; for (const n of this.nodes || []) this._free(n, true); this.tiles.clear(); this.job = null; this.nodes = []; const S = S0 << TOP, k = R.data.size / S; for (let j = 0; j < k; j++) for (let i = 0; i < k; i++) this.nodes.push(this._node(TOP, -R.half + i * S, -R.half + j * S));
+    const ctx = this.ctx, W = ctx.world; this.realm = R; W.sea = R.sea; W.bound = R.half - 60; ctx.services.realmMap = R; for (const n of this.nodes || []) this._free(n, true); this.tiles.clear(); this.job = null; this.nodes = []; const S = S0 << TOP, k = Math.ceil(R.data.size / S); for (let j = 0; j < k; j++) for (let i = 0; i < k; i++) this.nodes.push(this._node(TOP, -R.half + i * S, -R.half + j * S));
     this._water(ctx); ctx.events.emit('realm:set', R);
   },
   _node(lvl, x, z) { return { lvl, x, z, size: S0 << lvl, mesh: null, kids: null, ready: false, H: null, S: null }; },
@@ -56,14 +56,15 @@ export default {
   _dist(n, x, z) { return Math.hypot(Math.max(n.x - x, 0, x - n.x - n.size), Math.max(n.z - z, 0, z - n.z - n.size)); },
   /** چه کاشی‌هایی لازم است: دوربین و جایی که چند ثانیهٔ دیگر آن‌جاست */
   _select(n, f, eye, want, show) {
-    const d = Math.min(this._dist(n, eye.x, eye.z), this._dist(n, eye.px, eye.pz) + 24), E = this.realm.data.home.half, inside = n.x >= -E && n.z >= -E && n.x + n.size <= E && n.z + n.size <= E; if (inside && !n.ready) { n.ready = true; } if (!n.ready) want.push([n, d - n.lvl * 5000]);
+    const d = Math.min(this._dist(n, eye.x, eye.z), this._dist(n, eye.px, eye.pz) + 24); if (d > this.buildR) return n.ready; // افق: دورتر از ۲۸۰۰m فقط داده می‌ماند، مش نه
+    const E = this.realm.data.home.half, inside = n.x >= -E && n.z >= -E && n.x + n.size <= E && n.z + n.size <= E; if (inside && !n.ready) { n.ready = true; } if (!n.ready) want.push([n, d - n.lvl * 5000]);
     if (n.lvl > 0 && !inside && d < n.size * f * (n.kids ? 1.18 : 1)) { n.kids ??= [0, 1, 2, 3].map((q) => this._node(n.lvl - 1, n.x + (q & 1) * n.size / 2, n.z + (q >> 1) * n.size / 2)); const sub = []; let ok = true; for (const k of n.kids) ok = this._select(k, f, eye, want, sub) && ok; if (ok) { show.push(...sub); return true; } }
     else if (n.kids) { n.kids.forEach((k) => this._free(k, true)); n.kids = null; } if (n.mesh) show.push(n); return n.ready;
   },
-  _pass(eye) { const f = this.ctx.quality.name === 'low' ? 0.8 : 1.1, want = [], show = []; for (const n of this.nodes) this._select(n, f, eye, want, show); const s = new Set(show); this.root.children.forEach((m) => (m.visible = false)); for (const n of s) if (n.mesh) n.mesh.visible = true; want.sort((a, b) => a[1] - b[1]); this.want = want; return want; },
+  _pass(eye) { const f = this.ctx.quality.name === 'low' ? 0.8 : 1.1, want = [], show = []; for (const n of this.nodes) { if (n.kids && this._dist(n, eye.x, eye.z) > this.buildR + 200) { n.kids.forEach((k) => this._free(k, true)); n.kids = null; } this._select(n, f, eye, want, show); } const s = new Set(show); this.root.children.forEach((m) => (m.visible = false)); for (const n of s) if (n.mesh) n.mesh.visible = true; want.sort((a, b) => a[1] - b[1]); this.want = want; return want; },
   _run(n) { this.job = { n, it: this._build(n) }; },
   /** ساخت بی‌وقفه تا شعاع r (شروع بازی و سفر سریع) */
-  prime(x, z, r = 300) { const eye = { x, z, px: x, pz: z }; for (let g = 0; g < 12; g++) { const l = this._pass(eye).filter(([n]) => n.lvl === TOP || this._dist(n, x, z) < r); if (!l.length) break; for (const [n] of l) { if (this.job?.n !== n) this._run(n); while (!this.job.it.next().done); this.job = null; } } this._pass(eye); },
+  prime(x, z, r = 300) { const eye = { x, z, px: x, pz: z }; for (let g = 0; g < 12; g++) { const l = this._pass(eye).filter(([n]) => this._dist(n, x, z) < r); if (!l.length) break; for (const [n] of l) { if (this.job?.n !== n) this._run(n); while (!this.job.it.next().done); this.job = null; } } this._pass(eye); },
   update(dt, ctx) {
     const c = ctx.camera.position, p = ctx.player, v = p && !ctx.state.cine ? p : { vx: 0, vz: 0 }; this.t = (this.t || 0) - dt; if (this.t <= 0) { this.t = 0.2; this._pass({ x: c.x, z: c.z, px: c.x + v.vx * 6, pz: c.z + v.vz * 6 }); this._far(ctx, c); this._air(ctx, c); this.sea.position.set(Math.round(c.x / 40) * 40, this.realm.sea, Math.round(c.z / 40) * 40); }
     const t0 = now(), lim = ctx.state.paused ? 9 : 3; while (now() - t0 < lim) { if (!this.job) { const n = this.want?.find(([q]) => !q.ready)?.[0]; if (!n) break; this._run(n); } if (this.job.it.next().done) { this.job = null; this.t = 0; } } const ms = now() - t0; this.stats.ms += ms; this.stats.worst = Math.max(this.stats.worst, ms);

@@ -13,7 +13,8 @@
     "sim": "node tools/sim.mjs",
     "world": "node tools/world.mjs",
     "music": "node tools/audio.mjs",
-    "trailer": "node tools/trailer.mjs"
+    "trailer": "node tools/trailer.mjs",
+    "arda": "node tools/arda.mjs"
   },
   "keywords": [],
   "author": "",

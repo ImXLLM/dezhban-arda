@@ -28,14 +28,14 @@ export class Collision {
     const m = 0.6;
     for (let i = Math.floor((col.x - col.ex - m) / CELL); i <= Math.floor((col.x + col.ex + m) / CELL); i++)
       for (let j = Math.floor((col.z - col.ez - m) / CELL); j <= Math.floor((col.z + col.ez + m) / CELL); j++) {
-        const k = i * 4096 + j;
+        const k = i * 32768 + j; // کلید پهن: تداخل خانه‌ها در مقیاس قاره ندارد (خانه‌ها تا ±۱۰هزار)
         if (!this.grid.has(k)) this.grid.set(k, []);
         this.grid.get(k).push(col); col.cells.push(k);
       }
     this.list.add(col);
     return col;
   }
-  near(x, z) { return this.grid.get(Math.floor(x / CELL) * 4096 + Math.floor(z / CELL)) || []; }
+  near(x, z) { return this.grid.get(Math.floor(x / CELL) * 32768 + Math.floor(z / CELL)) || []; }
 
   /** ارتفاع سطح بالایی شکل در نقطه، یا null اگر نقطه روی شکل نیست */
   _top(o, x, z, m, limit) {
