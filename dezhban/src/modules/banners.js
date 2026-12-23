@@ -2,9 +2,11 @@
 import * as THREE from 'three';
 import { Builder } from '../core/Builder.js';
 import { drawIbex } from '../assets/ibex.js';
-/** نشان‌ها: ibex دژ. بقیهٔ حکومت‌ها شکل ساده دارند */
+import { drawHorse } from '../assets/horse.js';
+/** نشان‌ها: ibex دژ، horse سواران روهان. بقیهٔ حکومت‌ها شکل ساده دارند */
 const SIGNS = {
   ibex: (g, c) => drawIbex(g, 34, 190, 0.94, c),
+  horse: (g, c) => drawHorse(g, 24, 196, 1.04, c),
   leaf: (g, c) => { g.strokeStyle = c; g.lineWidth = 12; g.lineCap = 'round'; g.beginPath(); g.moveTo(128, 400); g.lineTo(128, 190); for (let i = 0; i < 4; i++) for (const s of [1, -1]) { g.moveTo(128, 370 - i * 48); g.quadraticCurveTo(128 + s * 50, 350 - i * 48, 128 + s * (74 - i * 13), 300 - i * 42); } g.stroke(); },
   ember: (g, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(128, 170); g.bezierCurveTo(220, 270, 210, 390, 128, 410); g.bezierCurveTo(46, 390, 36, 290, 100, 250); g.bezierCurveTo(100, 300, 130, 300, 128, 170); g.fill(); g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.arc(128, 350, 26, 0, 7); g.fill(); g.globalCompositeOperation = 'source-over'; },
   sun: (g, c) => { g.fillStyle = c; g.save(); g.translate(128, 290); for (let i = 0; i < 12; i++) { g.rotate(Math.PI / 6); g.beginPath(); g.moveTo(-15, 54); g.lineTo(0, 108); g.lineTo(15, 54); g.fill(); } g.beginPath(); g.arc(0, 0, 44, 0, 7); g.fill(); g.restore(); },

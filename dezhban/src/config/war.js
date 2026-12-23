@@ -17,10 +17,13 @@ export const GEAR = {
   bow: { name: 'کمان', slot: 'w', kind: 'bow', dmg: 15, range: 52, cd: 2.9, icon: svg('<path fill="none" stroke="#a87444" stroke-width="2.2" d="M6 2c10 1 15 6 16 16"/><path stroke="#e4dcc6" stroke-width="1" d="M6 2 22 18"/><path stroke="#d5d9d6" stroke-width="1.6" d="M2 22 16 8"/><path fill="#d5d9d6" d="m19 5-4.5 1.5 3 3z"/>') },
   shield: { name: 'سپر', slot: 's', block: 0.34, icon: svg('<circle cx="12" cy="12" r="10" fill="#b08a3e"/><circle cx="12" cy="12" r="8.2" fill="#2b4a78"/><circle cx="12" cy="12" r="3" fill="#d9b25e"/>') },
   mail: { name: 'زره', slot: 'a', dr: 0.35, icon: svg('<path fill="#8b8d8a" d="M7 3 2 6l2 6 2-1v10h12V11l2 1 2-6-5-3c-1 2-2.5 3-5 3S8 5 7 3z"/><path fill="#6d6c64" d="M6 14h12v2H6zM6 18h12v2H6z"/>') },
+  horse: { name: 'اسب', slot: 'h', icon: svg('<path fill="#c9b089" d="M8 22c0-4 1-6 3-8-2 0-4 1-5.5 2.5L3 14.5 8.5 7 9 3l2.5 2.5C17 6 20 10 20 16v6z"/><path fill="#5b3820" d="M11.5 5.5C17 6 20 10 20 16v6h-2.5c.5-7-1-12-6-14z"/>') },
 };
+/** سواره‌نظام: turn چابکی، min کمترین سرعت ضربهٔ اسب، lance/blade ضریب نیزه و شمشیر، pike آسیب نیزه‌دار، fall احتمال افتادن اسب، panic احتمال فرار اورک‌ها */
+export const CAV = { speed: 14.5, turn: 3.4, min: 6, see: 80, lance: 2.3, blade: 1.5, trample: 24, pike: 34, fall: 0.4, brace: 17, panic: 0.3 };
 export const FIST = { kind: 'sword', dmg: 9, range: 1.7, cd: 1.2 };
 /** موجودی روز اول. چیز تازه فقط از غنیمت نبرد می‌آید */
-export const START = { stock: { sword: 6, spear: 14, bow: 10, shield: 7, mail: 4 }, banners: 2, volunteers: 24, arrows: 320, gate: 260 };
+export const START = { stock: { sword: 6, spear: 14, bow: 10, shield: 7, mail: 4, horse: 5 }, banners: 2, volunteers: 24, arrows: 320, gate: 260 };
 export const COSTS = { arrows: { cost: { wood: 5 }, give: 60, text: '۶۰ تیر با ۵ چوب' }, gate: { cost: { wood: 8, stone: 6 }, give: 70, text: 'تعمیر دروازه با ۸ چوب و ۶ سنگ' } };
 export const GATE_HP = 320;
 

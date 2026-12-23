@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { TAU } from './math.js';
 import { loft, Fig, sphere, boxG, setDetail } from './shapes.js';
-export const C = { green: 0x2a4468, dgreen: 0x1b2c4a, leather: 0x5b3820, dark: 0x2e2118, gold: 0xb08a3e, steel: 0x8b8d8a, skin: 0xc99a78, hair: 0xb8935a, trouser: 0x6a5a3e, wood: 0x6b4a2c, mail: 0x6d6c64, white: 0xe4dcc6 };
+export const C = { green: 0x2a4468, dgreen: 0x1f3d2a, leather: 0x5b3820, dark: 0x2e2118, gold: 0xb08a3e, steel: 0x8b8d8a, skin: 0xc99a78, hair: 0xb8935a, trouser: 0x6a5a3e, wood: 0x6b4a2c, mail: 0x6d6c64, white: 0xe4dcc6 };
 
 export function human(f, { dy = 0, dz = 0, seated = false, archer = false, crest = true, sword = false, shield = true, bare = false, wl = 4 }) {
   const m = (g, c, l = 0, p = [0, 0, 0], ...a) => f.add(g, c, l, [p[0], p[1] + dy, p[2] + dz], ...a);
@@ -89,7 +89,19 @@ function folk(w) {
   if (w) { f.add(sphere(0.126, 10, 7), 0xd9c9a4, 0, [0, 1.685, -0.022], null, [0.96, 1.08, 1.0]); f.add(loft([[0, 1.62, -0.05], [0, 1.45, -0.07], [0, 1.18, -0.13]], [[0.115, 0.07], [0.17, 0.09], [0.13, 0.02]], 9), 0xd9c9a4); } else { f.add(sphere(0.12, 9, 6), 0x33241a, 0, [0, 1.71, -0.02], null, [0.95, 0.9, 1.02]); f.add(loft([[0, 1.75, -0.01], [0, 1.83, -0.02]], [[0.122, 0.128], [0.085, 0.09]], 10), 0x7a2f22); f.add(loft([[0, 1.61, 0.075], [0, 1.54, 0.085], [0, 1.48, 0.07]], [[0.062, 0.042], [0.055, 0.04], [0.02, 0.02]], 7), 0x33241a); }
   return f;
 }
+/** پای تازان اسب: مشترک میان اسب تکی (steed.js) و اسب‌های گروهی. uGait شدت، uPh فاز */
+export const HX = `vec3 hx(vec3 p,vec2 c,float a){float s=sin(a),k=cos(a);p.yz-=c;p.yz=vec2(p.y*k-p.z*s,p.y*s+p.z*k);p.yz+=c;return p;}`;
+export const GALLOP = `{float L=aLimb>22.5?aLimb-12.:aLimb;float g=uGait;
+if(L>10.5&&L<14.5){bool fr=L<12.5;float o=L<11.5?0.:L<12.5?mix(3.14,.9,step(1.,g)):L<13.5?mix(3.14,2.6,step(1.,g)):mix(0.,3.4,step(1.,g));float a=sin(uPh+o),b=max(0.,cos(uPh+o));
+vec2 hip=fr?vec2(1.15,.55):vec2(1.2,-.62),kn=fr?vec2(.6,.56):vec2(.62,-.74);
+if(position.y<kn.x+.02)transformed=hx(transformed,kn,(fr?1.:1.)*b*.95*min(g,1.3));
+transformed=hx(transformed,hip,-a*.5*g*smoothstep(1.35,.95,position.y));}
+if(L>14.5&&L<15.5||L>16.5&&L<17.5||L>21.5&&L<22.5){float w=smoothstep(.4,1.1,position.z);transformed=hx(transformed,vec2(1.25,.5),(.05*sin(uPh*2.)*g+.16*max(0.,g-.6))*w);}
+if(L>15.5&&L<16.5){float d=clamp(1.36-position.y,0.,1.);transformed.z-=d*d*.7*g;transformed.x+=sin(uPh+d*3.)*.09*d*(.3+g);}
+transformed.y+=abs(sin(uPh))*.05*g;}`;
+const rider = (o) => human2({ seated: true, wl: 6, ...o });
 const KINDS = {
+  steed: () => { const f = new Fig(); horse(f); return f; }, rspear: () => rider({ shield: false }), rspearS: () => rider({}), rsword: () => rider({ sword: true, shield: false }), rswordS: () => rider({ sword: true }), rbow: () => rider({ archer: true }), rbare: () => rider({ bare: true, shield: false, crest: false }),
   folk: () => folk(false), folkw: () => folk(true),
   spear: () => human2({ wl: 6, shield: false, crest: false }), spearS: () => human2({ wl: 6 }), sword: () => human2({ sword: true, shield: false, crest: false }), swordS: () => human2({ sword: true }), bow: () => human2({ archer: true }), bare: () => human2({ bare: true, shield: false, crest: false }),
   ember: () => warEmber({}), pike: () => warEmber({ weapon: 'pike' }), emberBow: () => warEmber({ weapon: 'bow' }), brute: () => warEmber({ big: true }), hill: hillman,
@@ -135,15 +147,15 @@ export class Crowd {
     for (const [k, make] of Object.entries(KINDS)) this.sets[k] = [1, 0.5].map((d, lod) => {
       setDetail(d); const g = make().build(); setDetail(1); const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.74, metalness: 0.06, side: THREE.DoubleSide, defines: /spear|pike/.test(k) ? { SPEAR: 1 } : /ow$/.test(k) ? { BOW: 1 } : {} }); mat.defines.STANDARD = '';
       const foe = /ember|pike|brute/.test(k); mat.emissive.set(foe ? 0x3a2412 : k === 'hill' ? 0x33220f : 0x1d1a12); mat.emissiveIntensity = 0; mat.userData.foe = foe || k === 'hill'; this.mats.push(mat);
-      mat.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', VERT_HEAD).replace('#include <color_vertex>', '#include <color_vertex>\nif(is(5.)||is(8.))vColor.rgb*=aT;').replace('#include <begin_vertex>', VERT_BODY); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vEye;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vEye*vec3(1.9,.5,.06);'); };
+      if (k === 'steed') mat.defines.HORSE = 1; mat.onBeforeCompile = (s) => { if (k === 'steed') { s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute float aLimb;attribute vec4 aA;attribute vec3 aT;\n#define uGait aA.y\n#define uPh aA.x\n${HX}`).replace('#include <color_vertex>', '#include <color_vertex>\nif(vColor.r>.99&&vColor.g>.99&&vColor.b>.99)vColor.rgb=aT*(position.y<.42?.55:1.);').replace('#include <begin_vertex>', `#include <begin_vertex>\n${GALLOP}`); return; } s.vertexShader = s.vertexShader.replace('#include <common>', VERT_HEAD).replace('#include <color_vertex>', '#include <color_vertex>\nif(is(5.)||is(8.))vColor.rgb*=aT;').replace('#include <begin_vertex>', VERT_BODY); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vEye;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vEye*vec3(1.9,.5,.06);'); };
       const m = new THREE.InstancedMesh(g, mat, cap), A = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4), T = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); A.setUsage(THREE.DynamicDrawUsage); T.setUsage(THREE.DynamicDrawUsage); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       g.setAttribute('aA', A); g.setAttribute('aT', T); m.frustumCulled = false; m.count = 0; m.visible = false; m.castShadow = lod === 0; m.receiveShadow = true; m.name = `crowd:${k}:${lod}`; ctx.scene.add(m); return { m, A, T };
     });
   }
   begin() { for (const s of Object.values(this.sets)) for (const l of s) l.m.count = 0; const c = this.ctx.camera; this.c = c.position; c.getWorldDirection((this.d ??= new THREE.Vector3())); this.drawn = 0; const e = this.ctx.state.night; for (const m of this.mats) m.emissiveIntensity = e * (m.userData.foe ? 0.95 : 0.4); }
-  add(kind, x, y, z, yaw, scale, pitch, phase, walk, atk, mode, tint) {
+  add(kind, x, y, z, yaw, scale, pitch, phase, walk, atk, mode, tint, lift = 0, roll = 0) {
     const dx = x - this.c.x, dy = y + 1 - this.c.y, dz = z - this.c.z, d2 = dx * dx + dy * dy + dz * dz; if (dx * this.d.x + dy * this.d.y + dz * this.d.z < -6 && d2 > 100) return; // پشت سر دوربین
-    const l = this.sets[kind][d2 > 484 ? 1 : 0], i = l.m.count; if (i >= this.cap) return; l.m.count++; this.drawn++; const O = this.M; O.position.set(x, y, z); O.rotation.set(pitch, yaw, 0); O.scale.setScalar(scale); O.updateMatrix(); l.m.setMatrixAt(i, O.matrix); l.A.setXYZW(i, phase, walk, atk, mode); l.T.setXYZ(i, tint[0], tint[1], tint[2]);
+    const l = this.sets[kind][d2 > 484 ? 1 : 0], i = l.m.count; if (i >= this.cap) return; l.m.count++; this.drawn++; const O = this.M; O.position.set(x, y, z); O.rotation.set(pitch, yaw, roll); if (lift) O.translateY(lift); O.scale.setScalar(scale); O.updateMatrix(); l.m.setMatrixAt(i, O.matrix); l.A.setXYZW(i, phase, walk, atk, mode); l.T.setXYZ(i, tint[0], tint[1], tint[2]);
   }
   end() { for (const s of Object.values(this.sets)) for (const { m, A, T } of s) { m.visible = m.count > 0; if (m.visible) m.instanceMatrix.needsUpdate = A.needsUpdate = T.needsUpdate = true; } }
   dispose() { for (const s of Object.values(this.sets)) for (const { m } of s) { m.geometry.dispose(); m.removeFromParent(); } }

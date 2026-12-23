@@ -31,6 +31,8 @@ export default {
   equip(p, g) { const G = GEAR[g]; if (!G) return; if (!(this.d.stock[g] > 0)) return `${G.name} در اسلحه‌خانه نیست`; if (G.slot === 's' && p.gear.w === 'bow') return 'با کمان نمی‌شود سپر گرفت'; if (p.vol) return 'اول او را وارد لشکر کن'; if (p.gear[G.slot]) this.d.stock[p.gear[G.slot]]++; if (g === 'bow' && p.gear.s) { this.d.stock.shield++; p.gear.s = null; } this.d.stock[g]--; p.gear[G.slot] = g; this._ch(); return null; },
   unequip(p, slot) { if (p.gear[slot]) { this.d.stock[p.gear[slot]]++; p.gear[slot] = null; this._ch(); } },
   _strip(p) { for (const s in p.gear) if (p.gear[s]) { this.d.stock[p.gear[s]]++; p.gear[s] = null; } },
+  /** سوار کشته شد: اسبش به اسطبل برمی‌گردد */
+  freeHorse(p) { if (p.gear.h) { p.gear.h = null; this.d.stock.horse++; } },
   setPost(p, post) { p.post = post; this._ch(); },
   /** چینش خودکار: پر کردن گروه‌ها، تقسیم سلاح و پست */
   auto() {
@@ -40,7 +42,7 @@ export default {
     for (const t of [...L.map((l) => l.id), 'me', null]) while (this.room(t) > 0) { const v = best(this.vols()) || (t !== null && best(this.free())); if (!v) break; this.move(v, t); }
     const give = (p, ...gs) => { for (const g of gs) if (D.stock[g] > 0 && !p.gear[GEAR[g].slot] && !(g === 'shield' && p.gear.w === 'bow')) { this.equip(p, g); return; } };
     for (const l of L) give(l, 'sword', 'spear', 'bow'); for (const p of this.under('me')) give(p, 'sword', 'spear', 'bow'); for (const l of L) this.under(l.id).forEach((p, i) => (i % 5 < 3 || l.post === 'gate' ? give(p, 'spear', 'sword', 'bow') : give(p, 'bow', 'spear', 'sword'))); for (const p of this.free()) give(p, 'bow', 'spear', 'sword');
-    for (const p of [...L, ...this.under('me')]) { give(p, 'mail'); give(p, 'shield'); } for (const l of L) for (const p of this.under(l.id)) { give(p, 'shield'); give(p, 'mail'); } this._ch = em; this._ch();
+    for (const p of [...L, ...this.under('me')]) { give(p, 'mail'); give(p, 'shield'); } for (const p of [...this.under('me'), ...L]) give(p, 'horse'); for (const l of L) for (const p of this.under(l.id)) { give(p, 'shield'); give(p, 'mail'); } this._ch = em; this._ch();
   },
   addXp(p, n) { const was = this.canPromote(p); p.xp += n; if (p.rank < 2 && was && !this.canPromote(p)) this.ctx.events.emit('toast', `${p.name} آمادهٔ ارتقا به ${RANKS[p.rank + 1].name} است (G)`); },
   /** مرگ: تجهیزاتش روی زمین می‌ماند تا بعد از موج برگردد؛ جای سردسته را بهترین زیردست پر می‌کند */
@@ -54,5 +56,5 @@ export default {
   repairGate(n) { this.d.gate = Math.min(GATE_HP, this.d.gate + n); },
   snapshot() { return clone(this.d); }, restore(d) { this.d = clone(d); this.drop = {}; this.ctx.events.emit('roster:reset'); this._ch(); },
   save() { return this.hold || this.d; }, // وسط نبرد، وضعیت پیش از نبرد ذخیره می‌شود
-  load(d) { this.hold = null; this.drop = {}; if (d?.people) this.d = clone(d); else this._fresh(); this.ctx.events.emit('roster:reset'); this._ch(); },
+  load(d) { this.hold = null; this.drop = {}; if (d?.people) { this.d = clone(d); this.d.stock.horse ??= START.stock.horse; } else this._fresh(); this.ctx.events.emit('roster:reset'); this._ch(); },
 };

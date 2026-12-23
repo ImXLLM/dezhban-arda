@@ -16,7 +16,8 @@
     "trailer": "node tools/trailer.mjs",
     "arda": "node tools/arda.mjs",
     "bundle": "node tools/bundle_smoke.mjs",
-    "editor": "node tools/editor_arda.mjs"
+    "editor": "node tools/editor_arda.mjs",
+    "cavalry": "node tools/cavalry.mjs"
   },
   "keywords": [],
   "author": "",
