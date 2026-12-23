@@ -1,0 +1,9 @@
+import { chromium } from 'playwright';
+const [, , shots, extra = ''] = process.argv; const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const p = await b.newPage({ viewport: { width: +(process.env.W || 960), height: +(process.env.H || 540) } }); p.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/GPU stall|GL Driver/.test(m.text()) && console.log(m.type(), m.text().slice(0, 1200))); p.on('pageerror', (e) => console.log('PAGEERR', e.message, e.stack?.slice(0, 500)));
+const t0 = Date.now(); await p.goto(`http://localhost:8123/${process.env.PAGE || 'index.html'}?test=1&q=${process.env.Q || 'medium'}${extra}`); await p.waitForFunction('window.ready', null, { timeout: 240000 }); console.log('load', Date.now() - t0);
+console.log(await p.evaluate(() => { const r = game.ctx; return JSON.stringify({ active: game.active.length, colliders: r.collision.list.size, fires: r.world.fires.length, res: r.world.resources.length, army: r.services.army?.total }); }));
+for (const s of JSON.parse(shots)) { // {n, p:[x,y,z], t:[x,y,z], h, js}
+  const t = Date.now(); const info = await p.evaluate((s) => { const { ctx } = game; ctx.state.freezeTime = true; if (s.h !== undefined) ctx.state.hours = s.h; if (s.js) eval(s.js); if (s.p) { ctx.state.cine = true; const h = game.active.find((m) => m.id === 'hud'); game.active = game.active.filter((m) => m !== h); document.getElementById('ui').style.display = s.ui ? '' : 'none'; ctx.camera.position.set(...s.p); ctx.camera.rotation.order = 'YXZ'; ctx.camera.lookAt(...s.t); } for (let i = 0; i < (s.f || 12); i++) game.step(0.05); game.render(); const r = ctx.renderer.info.render; return `${r.calls} calls ${(r.triangles / 1000) | 0}k tris`; }, s);
+  await p.screenshot({ path: `/tmp/${s.n}.png` }); console.log(s.n, info, Date.now() - t); }
+await b.close();

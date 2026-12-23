@@ -1,0 +1,25 @@
+// سپاه دشمن در دشت: هزار مشعل. ctx.state.horde پیشروی را تعیین می‌کند (۰/تهی: پنهان، ۱: پشت خاکریز)
+import * as THREE from 'three';
+import { loft } from '../core/shapes.js';
+import { ember } from '../core/troops.js';
+import { GLSL_FLAME } from '../core/flame.js';
+import { rng, lerp, TAU } from '../core/math.js';
+export default {
+  id: 'horde', label: 'شنیدن صدای طبل از دور',
+  ready(ctx) {
+    const r = rng(666), n = (this.n = 620), list = (this.list = []), W = ctx.world; for (let i = 0; i < 4000 && list.length < n; i++) { const row = Math.floor(list.length / 40), x = -92 + (list.length % 40) * 4.6 + (r() - 0.5) * 2.4, z = 194 + row * 2.35 + (r() - 0.5) * 1.6; list.push({ x, z, a: Math.PI + (r() - 0.5) * 0.35, k: 0.92 + r() * 0.22, ph: r() * TAU, tor: r() < 0.42 }); }
+    const spear = ember(); spear.add(loft([[0.37, 0.1, 0.26], [0.37, 2.7, 0.3]], [0.02, 0.017], 5), 0x2a1d13, 3); spear.add(loft([[0.37, 2.6, 0.3], [0.37, 2.75, 0.3], [0.37, 3.05, 0.31]], [[0.02, 0.02], [0.07, 0.015], [0.002, 0.002]], 5), 0x55534f, 3); const torch = ember(); torch.add(loft([[0.37, 0.7, 0.26], [0.39, 1.95, 0.36]], [0.025, 0.035], 5), 0x2a1d13, 3);
+    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }); this.u = { uTime: ctx.uniforms.uTime, uWalk: { value: 0 } };
+    mat.onBeforeCompile = (s) => { Object.assign(s.uniforms, this.u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aLimb;uniform float uTime,uWalk;varying float vEye;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvEye=step(5.5,aLimb);float ph=instanceMatrix[3].x*7.1+instanceMatrix[3].z*3.7*(1.-uWalk);float sw=sin(uTime*5.4+ph)*uWalk;if(aLimb>.5&&aLimb<2.5){float a=sw*(aLimb<1.5?.5:-.5);float y=transformed.y-.95;transformed.z+=-y*sin(a);transformed.y=.95+y*cos(a);}transformed.y+=abs(cos(uTime*5.4+ph))*.05*uWalk+sin(uTime*1.3+ph)*.012*(1.-uWalk);'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vEye;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vEye*vec3(1.6,.6,.1);'); };
+    // نور مشعل‌ها روی سپاه: امسیو ارزان به‌جای صدها چراغ
+    mat.emissive.set(0x2b1c0f); mat.emissiveIntensity = 0.42; const tl = list.filter((q) => q.tor), sl = list.filter((q) => !q.tor); this.sets = [[spear.build(), sl], [torch.build(), tl]].map(([g, l]) => { const m = new THREE.InstancedMesh(g, mat, l.length); m.frustumCulled = false; m.visible = false; ctx.scene.add(m); return { m, l }; });
+    const q = new THREE.InstancedBufferGeometry().copy(new THREE.PlaneGeometry(1, 1)); // پشت سر سپاه فقط مشعل دیده می‌شود، بدون بدن
+    const FAR = 1500; this.far = Array.from({ length: FAR }, () => { const t = Math.pow(r(), 0.8); return [(r() - 0.5) * (210 + t * 150), 230 + t * 190]; }); q.instanceCount = tl.length + FAR; this.fp = new THREE.InstancedBufferAttribute(new Float32Array((tl.length + FAR) * 3), 3); q.setAttribute('aP', this.fp); this.fire = new THREE.Mesh(q, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uTime: ctx.uniforms.uTime }, vertexShader: 'attribute vec3 aP;varying vec2 vU;varying float vS,vF;void main(){vU=uv;vS=fract(aP.x*.37+.5);vF=smoothstep(228.,250.,aP.z);vec3 r=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]);vec4 c=viewMatrix*vec4(aP,1.);float s=max(.8,-c.z*.0115);gl_Position=projectionMatrix*viewMatrix*vec4(aP+r*position.x*s+vec3(0.,(position.y+.4)*s*1.35,0.),1.);}', fragmentShader: `varying vec2 vU;varying float vS,vF;uniform float uTime;${GLSL_FLAME}void main(){gl_FragColor=flame(vU,vS,uTime);gl_FragColor.rgb*=mix(vec3(.95,.8,.62),vec3(.62,.36,.17),vF);\n#include <colorspace_fragment>\n}` })); this.fire.frustumCulled = false; this.fire.visible = false; this.fire.renderOrder = 4; ctx.scene.add(this.fire); this.at = -1; this.O = new THREE.Object3D(); this.tl = tl;
+  },
+  update(dt, ctx) {
+    const v = ctx.state.horde || 0, on = v > 0; for (const s of this.sets) s.m.visible = on; this.fire.visible = on; const mv = Math.abs(v - this.at) > 1e-5; this.u.uWalk.value += ((mv && on ? 1 : 0) - this.u.uWalk.value) * Math.min(1, dt * 3); if (!on || !mv) { if (!on) this.at = -1; return; } this.at = v; const O = this.O, off = lerp(34, 0, v), W = ctx.world;
+    for (const { m, l } of this.sets) { l.forEach((q, i) => { const z = q.z + off, y = W.heightAt(q.x, z); q.y = y; q.zz = z; O.position.set(q.x, y, z); O.rotation.set(0, q.a, 0); O.scale.setScalar(q.k); O.updateMatrix(); m.setMatrixAt(i, O.matrix); }); m.instanceMatrix.needsUpdate = true; }
+    this.tl.forEach((q, i) => { const c = Math.cos(q.a), s = Math.sin(q.a), lx = 0.39 * q.k, lz = 0.36 * q.k; this.fp.setXYZ(i, q.x + lx * c + lz * s, q.y + 2.0 * q.k, q.zz - lx * s + lz * c); }); const base = W.heightAt(0, 226), T = this.tl.length; this.far.forEach(([x, z], i) => this.fp.setXYZ(T + i, x, base + 2.2 + Math.sin(x * 0.07) * 0.8, z + off)); this.fp.needsUpdate = true;
+  },
+  dispose() { this.sets.forEach((s) => s.m.removeFromParent()); this.fire.removeFromParent(); },
+};

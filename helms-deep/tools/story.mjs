@@ -1,0 +1,36 @@
+// آزمون داستان: همهٔ مأموریت‌ها، چک‌پوینت، سقوط، سفر روی نقشه، ذخیره، تریلیر و شروع از نو
+import { chromium } from 'playwright';
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width: 1100, height: 620 } });
+p.on('pageerror', (e) => console.log('PAGEERR', e.message, e.stack?.slice(0, 400))); p.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/GL Driver|GPU/.test(m.text()) && console.log(m.text().slice(0, 500)));
+const open = async () => { await p.goto(`http://localhost:8123/${process.env.PAGE || 'index.html'}?test=1&q=medium`); await p.waitForFunction('window.ready', null, { timeout: 120000 }); await p.evaluate(() => {
+  window.M = (id) => game.active.find((m) => m.id === id); window.sim = (s) => { for (let i = 0; i < s * 30; i++) game.step(1 / 30); }; window.E = game.ctx.events; window.S = game.ctx.state;
+  window.wait = (n) => new Promise((r) => setTimeout(r, n)); window.skip = () => { let n = 0; while (S.scene?.cam && n++ < 9) { sim(0.6); game.ctx.input.jump = true; sim(0.1); } }; window.q = () => `${M('quests').i}.${M('quests').s}`;
+  window.near = (x, y, z, d = 1.5) => { const { ctx } = game; for (let a = 0; a < 6.3; a += 0.35) { const X = x + Math.cos(a) * d, Z = z + Math.sin(a) * d, Y = ctx.world.groundAt(X, Z, y + 0.6); if (Math.abs(Y - y) < 0.8 && !ctx.collision.occupied(X, Z, 0.36, Y + 0.6, Y + 1.6)) { E.emit('player:teleport', { x: X, z: Z, y: Y, yaw: Math.atan2(-(x - X), -(z - Z)), pitch: 0, vx: 0, vz: 0 }); sim(0.7); return true; } } return false; };
+  window.talk = (id) => { const c = game.ctx.services.characters.get(id); if (!near(c.x, c.y, c.z)) return 'unreachable'; const pr = document.querySelector('.prompt').textContent; E.emit('action:interact'); let n = 0; while (S.scene?.talk && n++ < 60) { sim(0.4); E.emit('action:interact'); } sim(0.3); return pr + ' | ' + n; }; }); };
+const T = async (n, f, a) => console.log(n, JSON.stringify(await p.evaluate(f, a))), shot = async (n) => { await p.evaluate(() => game.render()); await p.waitForTimeout(350); await p.screenshot({ path: `/tmp/${n}.png` }); };
+await open();
+await T('start', () => { document.querySelector('.go').click(); sim(0.5); const s = !!S.scene?.cam; skip(); sim(1.2); return { prologue: s, q: q(), goal: document.querySelector('.trk').textContent }; }); await shot('q1');
+await T('edric', () => [talk('edric'), q()]);
+await T('checkpoint', () => { const c = M('checkpoints').list[0]; near(c.x, c.y, c.z, 1.6); return [M('checkpoints').last, c.fire.lit]; });
+await T('court', () => { near(55, 12, -6, 2); return q(); });
+await T('hilda', () => [talk('hilda'), q()]); await p.waitForTimeout(4800); await T('card', () => { sim(1.5); return document.querySelector('.qcard').textContent; });
+await T('britta', () => [talk('britta'), q()]); await shot('q2');
+await T('store', () => { const v = game.ctx.services.inventory; v.add('wood', 24); v.add('stone', 12); sim(1.2); const t = document.querySelector('.trk').textContent, s = game.ctx.world.interactables.find((i) => i.id === 'storage'); near(s.x, 4, s.z, 0.8); E.emit('action:interact'); sim(1.5); return [t, q()]; });
+await T('britta2', () => [talk('britta'), q(), S.flags, game.ctx.services.storage.items]);
+await T('leofa', () => [talk('leofa'), q()]);
+await T('lanterns', async () => { game.ctx.services.inventory.add('crystal', 7); const r = []; for (const d of M('devices').dev.filter((d) => d.set === 'lantern')) { r.push(near(d.x, d.y, d.z, 1.4) && document.querySelector('.prompt').textContent); E.emit('action:interact'); sim(1); } await wait(1100); sim(0.5); const c = !!S.scene?.cam; skip(); sim(0.5); return [r, c, q(), game.ctx.services.inventory.items.crystal]; });
+await T('leofa2', () => [talk('leofa'), q(), game.ctx.services.inventory.capacity]); await shot('q3');
+await T('hilda2', () => { const r = talk('hilda'); sim(6); return [r, q(), S.hours.toFixed(1)]; });
+await T('beacons', async () => { const r = []; for (const d of M('devices').dev.filter((d) => d.set === 'beacon')) { r.push(near(d.x, d.y, d.z, 2.1) && document.querySelector('.prompt').textContent); E.emit('action:interact'); sim(1); } await wait(1100); sim(0.5); const c = !!S.scene?.cam; skip(); sim(1); return [r, c, q(), S.horde, S.hours.toFixed(1)]; }); await shot('q4');
+await T('horde kills', () => { E.emit('player:teleport', { x: 5, z: 187 }); sim(3.5); return [game.ctx.player.x, game.ctx.player.z, S.scene]; });
+await T('save+reload', () => { E.emit('ui:pause'); return localStorage.getItem('helmsdeep.save.v1').length; }); await open();
+await T('resumed', () => { document.querySelector('.go').click(); sim(1); return { q: q(), horde: S.horde, flags: S.flags, lit: M('devices').lit.size, cap: game.ctx.services.inventory.capacity, scene: !!S.scene }; });
+await T('fall', () => { near(44, 58, -33, 4.5); sim(0.5); const c = M('checkpoints').last; E.emit('player:teleport', { x: 44, z: -14, y: 50, vx: 0, vz: 0 }); sim(1); const y0 = game.ctx.player.y; let t = 0; while (!S.scene && t++ < 200) sim(0.05); const d = document.querySelector('.blackout').textContent; sim(3.5); return [c, q(), d, game.ctx.player.x, game.ctx.player.y]; });
+await T('oswin', () => [talk('oswin'), q()]);
+await T('horn', () => { E.emit('horn:blow'); sim(5.5); const c = M('cinema').cur?.id; return [c, q()]; });
+await T('finale', () => { let n = 0; while (S.scene && n++ < 60) sim(1); sim(0.5); return { sec: n, q: q(), hours: S.hours.toFixed(1), horde: S.horde, frozen: S.freezeTime, goal: document.querySelector('.trk').textContent }; }); await shot('q5');
+await T('runes', () => { const r = M('devices').runes.map((d) => { const ok = near(d.x, d.y, d.z, 1.3); const t = document.querySelector('.prompt').textContent; E.emit('action:interact'); sim(1.2); return ok && t; }); sim(3.5); const c = M('cinema').cur?.id; skip(); sim(0.5); return [r, c]; });
+await T('travel', () => { E.emit('checkpoint:travel', 'cave'); sim(1); const no = game.ctx.player.z; E.emit('checkpoint:travel', 'tower'); sim(3); return [no, game.ctx.player.x, game.ctx.player.y]; });
+await p.evaluate(() => { E.emit('action:map'); sim(0.1); }); await p.waitForTimeout(500); await shot('q6'); await p.evaluate(() => { E.emit('action:map'); E.emit('action:journal'); }); await shot('q7'); await p.evaluate(() => E.emit('action:journal'));
+await T('trailer', () => { const inv = JSON.stringify(game.ctx.services.inventory.items), P = { ...game.ctx.player }; E.emit('ui:pause'); document.querySelector('.tr').click(); let n = 0; while (M('cinema').cur && n++ < 90) sim(1); return { sec: n, same: inv === JSON.stringify(game.ctx.services.inventory.items), x: game.ctx.player.x - P.x, paused: S.paused, q: q() }; }); await p.waitForTimeout(800); await shot('q8');
+await T('reset', () => { E.emit('game:reset'); return { q: q(), lit: M('devices').lit.size, cp: M('checkpoints').on.size, intro: M('quests').intro, stakes: M('devices').stOn }; }); await b.close();

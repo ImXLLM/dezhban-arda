@@ -1,0 +1,31 @@
+{
+  "name": "dezhban",
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "python3 -m http.server 8124",
+    "build": "node tools/build.mjs",
+    "walk": "node tools/walk.mjs",
+    "gather": "node tools/gather.mjs",
+    "story": "node tools/story.mjs",
+    "siege": "node tools/siege.mjs",
+    "aftermath": "node tools/aftermath.mjs",
+    "modules": "node tools/off.mjs",
+    "sim": "node tools/sim.mjs",
+    "world": "node tools/world.mjs",
+    "music": "node tools/audio.mjs",
+    "trailer": "node tools/trailer.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "دژبان: بازی سه‌بعدی بقا و ساخت‌وساز",
+  "type": "module",
+  "private": true,
+  "devDependencies": {
+    "@fontsource/markazi-text": "^5.3.1",
+    "esbuild": "^0.28.2",
+    "playwright": "^1.66.1",
+    "three": "^0.188.0",
+    "vazirmatn": "^33.0.3"
+  }
+}
