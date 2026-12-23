@@ -1,6 +1,7 @@
 // موتور: چرخهٔ عمر ماژول‌ها  init -> ready -> update -> dispose
 // خرابی یک ماژول، بقیهٔ بازی را متوقف نمی‌کند.
 import * as THREE from 'three';
+import './atmosphere.js';
 import { Collision } from './Collision.js';
 import { World } from './World.js';
 import { createMaterials } from './materials.js';
@@ -12,14 +13,14 @@ class EventBus {
 }
 
 export const QUALITY = {
-  low: { pixelRatio: 0.75, shadow: 1024, grass: 6000, trees: 0.6, lights: 3 },
-  medium: { pixelRatio: 1, shadow: 2048, grass: 18000, trees: 1, lights: 4 },
-  high: { pixelRatio: 1.5, shadow: 4096, grass: 40000, trees: 1, lights: 6 },
+  low: { pixelRatio: 0.75, shadow: 1024, grass: 8000, trees: 0.6, lights: 3, msaa: 0, ao: false, rays: false, env: false },
+  medium: { pixelRatio: 1, shadow: 2048, grass: 30000, trees: 1, lights: 4, msaa: 4, ao: true, rays: true, env: true },
+  high: { pixelRatio: 1.5, shadow: 4096, grass: 48000, trees: 1, lights: 6, msaa: 4, ao: true, rays: true, env: true },
 };
 
 export class Engine {
   constructor({ canvas, modules, layout, quality = 'medium' }) {
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: quality !== 'low', powerPreference: 'high-performance' });
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: quality !== 'low' && !modules.some((m) => m.id === 'post'), powerPreference: 'high-performance' });
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -66,13 +67,13 @@ export class Engine {
     this.ctx.uniforms.uTime.value += dt;
     for (const m of this.active) if (m.update) this._safe(m, 'update', dt, this.ctx);
   }
-  render() { this.ctx.renderer.render(this.ctx.scene, this.ctx.camera); }
+  render() { const p = this.ctx.services.post; if (p) return p.render(this.ctx); this.ctx.renderer.render(this.ctx.scene, this.ctx.camera); }
   start() {
     let last = performance.now(); this.running = true;
     const loop = (now) => {
       if (!this.running) return;
       requestAnimationFrame(loop);
-      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;
       this.step(dt); if (!this.ctx.state.covered) this.render(); // ویرایشگر روی کل صفحه است
     };
     requestAnimationFrame(loop);

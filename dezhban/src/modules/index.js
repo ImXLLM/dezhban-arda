@@ -47,5 +47,6 @@ import mount from './mount.js';
 import placeui from './placeui.js';
 import editor from './editor.js';
 import campaign from './campaign.js';
+import post from './post.js';
 import save from './save.js';
-export const modules = [input, hud, terrain, ground, sky, stream, curveWall, causeway, citadel, town, caves, inventory, storage, devices, checkpoints, props, banners, army, vegetation, characters, horde, fires, cinema, dialog, player, interact, gather, wilds, places, bag, map, audio, music, quests, questui, roster, combat, command, weapon, siege, armyui, sim, bands, mount, placeui, editor, campaign, save];
+export const modules = [input, hud, terrain, ground, sky, stream, curveWall, causeway, citadel, town, caves, inventory, storage, devices, checkpoints, props, banners, army, vegetation, characters, horde, fires, cinema, dialog, player, interact, gather, wilds, places, bag, map, audio, music, quests, questui, roster, combat, command, weapon, siege, armyui, sim, bands, mount, placeui, editor, campaign, post, save];

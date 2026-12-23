@@ -3,7 +3,8 @@
 import * as THREE from 'three';
 import { rng, TAU, clamp } from '../core/math.js';
 import { NODES } from '../config/items.js';
-import { oak, dead, palm, reeds, far } from '../core/flora.js';
+import { oakTree as oak, pineTree, foliageMaterial } from '../core/foliage.js';
+import { dead, palm, reeds, far as farGeo } from '../core/flora.js';
 import { pine, bush, boulder } from './vegetation.js';
 const CELL = 64, NEAR = 128, CAP = 9000, SP = ['pine', 'oak', 'dead', 'palm'];
 const MIX = { meadow: ['oak', 'oak', 'pine'], forest: ['pine', 'pine', 'oak'], coast: ['palm', 'oak'], marsh: ['dead', 'oak'], desert: ['palm', 'dead'], steppe: ['oak'], ash: ['dead'], snow: ['pine'], rocky: ['pine', 'pine', 'dead'] };
@@ -12,9 +13,9 @@ export default {
   id: 'wilds', label: 'کاشتن بیشه‌ها',
   ready(ctx) {
     this.ctx = ctx; this.G = ctx.services.ground; if (!this.G) return; this.cells = new Map(); this.cut = new Map(); this.clock = 0; this.root = new THREE.Group(); this.root.name = 'wilds'; this.root.userData.global = true; ctx.scene.add(this.root); this.O = new THREE.Object3D();
-    const wind = ctx.services.windMat || new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide }), flat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true, side: THREE.DoubleSide }); this.wind = wind;
+    const wind = ctx.services.windMat || foliageMaterial(ctx), flat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true, side: THREE.DoubleSide }); this.wind = wind;
     this.geo = { pine: [pine(1), pine(2), pine(3)], oak: [oak(4), oak(5)], dead: [dead(6), dead(7)], palm: [palm(8), palm(9)], rock: [boulder(1), boulder(2), boulder(3)], bush: [bush(1), bush(2)], reeds: [reeds(3), reeds(4)] };
-    this.far = {}; for (const s of SP) { const m = new THREE.InstancedMesh(far[s](), flat, CAP); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(CAP * 3), 3); m.count = 0; m.frustumCulled = false; m.name = 'far:' + s; this.root.add(m); this.far[s] = m; }
+    this.far = {}; for (const s of SP) { const card = s === 'oak' ? oak(4, 1) : s === 'pine' ? pineTree(2, 1) : null, m = new THREE.InstancedMesh(card || farGeo[s](), card ? wind : flat, CAP); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(CAP * 3), 3); m.count = 0; m.frustumCulled = false; m.name = 'far:' + s; this.root.add(m); this.far[s] = m; }
     ctx.services.wilds = this; ctx.events.on('realm:set', () => this.reset());
     ctx.events.on('player:teleport', (q) => { if (!this.G.realm.inHome(q.x, q.z)) { this.scan(q.x, q.z, 0, 0); this._work(1e9, 260); } });
   },

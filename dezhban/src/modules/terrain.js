@@ -1,4 +1,4 @@
-// زمین: درّه، صخره‌ها، سکوی سنگ‌بند، بستر رود، خاکریز و حفرهٔ غارها
+// زمین: درّه، صخره‌ها، سکوی دژ کهن، بستر رود، خاکریز و حفرهٔ غارها
 import * as THREE from 'three';
 import { clamp, lerp, smooth } from '../core/math.js';
 import { createHeightModel } from '../core/homeland.js';
@@ -8,7 +8,7 @@ const N = 384;
 export function terrainMaterial(ctx) {
   const { rock, grass, dirt } = ctx.materials.tex, m = new THREE.MeshStandardMaterial({ roughness: 0.96 });
   return patchWorld(m, {
-    key: 'terrain3', uniforms: { tRock: { value: rock.map }, tGrass: { value: grass.map }, tDirt: { value: dirt.map } },
+    key: 'terrain4', uniforms: { tRock: { value: rock.map }, tGrass: { value: grass.map }, tDirt: { value: dirt.map } },
     vertPars: 'attribute vec3 aSurf; attribute vec3 aBio; varying vec3 vSurf; varying vec3 vBio;', vert: 'vSurf=aSurf;vBio=aBio;',
     extraFrag: `varying vec3 vSurf; varying vec3 vBio; uniform sampler2D tRock,tGrass,tDirt; float gH; float gE;
       vec3 tri(sampler2D t,vec3 p,vec3 n,float s){vec3 w=pow(abs(n),vec3(5.));w/=w.x+w.y+w.z;return texture2D(t,p.zy*s).rgb*w.x+texture2D(t,p.xz*s).rgb*w.y+texture2D(t,p.xy*s).rgb*w.z;}`,
@@ -19,7 +19,7 @@ export function terrainMaterial(ctx) {
       float str=vn3(vec3(vWP.x*.03,vWP.y*.55,vWP.z*.03)); cR*=mix(vec3(.62,.64,.68),vec3(.98,.95,.9),str)*(.75+.5*big);
       float moss=smoothstep(.55,.82,N.y+(mid-.5)*.4)*smoothstep(.35,.65,big); cR=mix(cR,cR*vec3(.72,.8,.5),moss*.8);
       vec3 cG=mix(texture2D(tGrass,vWP.xz*.2).rgb,texture2D(tGrass,vWP.zx*.053).rgb,.4);
-      cG*=mix(vec3(1.5,1.28,.86),vec3(.98,1.08,.70),smoothstep(.3,.7,big))*(.75+.5*mid);
+      cG*=mix(vec3(1.16,1.1,.70),vec3(.74,.98,.56),smoothstep(.3,.7,big))*(.75+.5*mid);
       vec3 cD=texture2D(tDirt,vWP.xz*.2).rgb*(.8+.35*mid);
       float dt=smoothstep(.3,.7,vSurf.x+(mid-.5)*.5);
       vec3 cS=mix(vec3(.58,.43,.25),vec3(.70,.56,.36),big)*(.86+.2*mid)*(.92+.1*sin(vWP.x*2.1+vWP.z*3.4+mid*5.))*(.8+texture2D(tDirt,vWP.xz*.13).g*.45);
@@ -30,7 +30,7 @@ export function terrainMaterial(ctx) {
       float ck=abs(vn3(vec3(vWP.xz*.075,3.))-.5)+abs(vn3(vec3(vWP.xz*.23,9.))-.5)*.35; gE=vBio.z*(1.-smoothstep(.0,.016,ck))*smoothstep(.55,.75,vn3(vec3(vWP.xz*.013,1.)))*(1.-rk*.6)*(1.-dt); gH=dot(col,vec3(.4)); diffuseColor.rgb=col;`,
     normalFrag: `
       vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition); float fade=1.-smoothstep(30.,160.,length(vViewPosition));
-      vec2 dH=vec2(dFdx(gH),dFdy(gH))*(rk*.5+.12)*fade; vec3 R1=cross(sy,normal),R2=cross(normal,sx); float dt2=dot(sx,R1);
+      vec2 dH=vec2(dFdx(gH),dFdy(gH))*(rk*.85+.3)*fade; vec3 R1=cross(sy,normal),R2=cross(normal,sx); float dt2=dot(sx,R1);
       normal=normalize(abs(dt2)*normal-sign(dt2)*(dH.x*R1+dH.y*R2));`,
     lightsFrag: 'totalEmissiveRadiance+=gE*vec3(2.2,.42,.05); reflectedLight.indirectDiffuse*=vSurf.z; irradiance*=vSurf.z;\n float cv=smoothstep(.98,.6,vSurf.z); if(cv>.01){vec3 gp=floor(vWP*20.); float gl=step(.992,h31(gp))*smoothstep(.62,.2,length(fract(vWP*20.)-.5))*smoothstep(.75,1.,sin(dot(normalize(vViewPosition),vec3(31.,47.,23.))*3.+h31(gp+3.)*6.28)); vec3 tn=mix(vec3(.16,.42,.62),vec3(.38,.24,.6),vn3(vWP*.09+4.)); totalEmissiveRadiance+=cv*(diffuseColor.rgb*tn*1.5*(.35+big)+tn*gl*2.2);}',
   });
