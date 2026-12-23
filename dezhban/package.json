@@ -18,7 +18,8 @@
     "bundle": "node tools/bundle_smoke.mjs",
     "editor": "node tools/editor_arda.mjs",
     "cavalry": "node tools/cavalry.mjs",
-    "hero": "node tools/hero_arda.mjs"
+    "hero": "node tools/hero_arda.mjs",
+    "packs": "node tools/packs.mjs"
   },
   "keywords": [],
   "author": "",
