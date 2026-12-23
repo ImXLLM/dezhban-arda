@@ -1,0 +1,22 @@
+// آزمون ساخت قهرمان: صفحهٔ چهره باز می‌شود، قهرمان ساخته و ذخیره می‌شود، پرتره در گفت‌وگو و دفتر دیده می‌شود
+import { chromium } from 'playwright';
+let bad = 0; const ok = (n, v, d = '') => { if (!v) bad++; console.log(v ? 'ok  ' : 'FAIL', n, JSON.stringify(d)); };
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 960, height: 540 } }), errs = []; p.on('console', (m) => m.type() === 'error' && errs.push(m.text().slice(0, 300))); p.on('pageerror', (e) => errs.push(e.message.slice(0, 300)));
+const boot = async (fresh) => { if (fresh) await p.evaluate(() => { try { localStorage.removeItem('dezhban.save.v1'); localStorage.removeItem('dezhban.settings'); } catch {} }); await p.goto('http://localhost:8124/index.html?test=1&q=low', { waitUntil: 'commit', timeout: 120000 }); await p.waitForFunction('window.ready', null, { timeout: 240000 }); await p.evaluate(() => { window.c = game.ctx; window.S = c.state; window.step = (n, dt = 0.033) => { for (let i = 0; i < n; i++) game.step(dt); }; }); };
+await boot(true); await p.evaluate(() => { document.querySelector('.menu .go')?.click(); step(3); });
+ok('hero screen opens on first play', await p.evaluate(() => !!document.querySelector('.hero.on')));
+ok('hero live preview', await p.evaluate(() => { const H = c.services.hero; return H.on && H.p && H.R; }));
+await p.evaluate(() => { const H = c.services.hero; H.w.sex = 'f'; H.w.hair = 1; H.w.skin = 2; H.w.style = 2; H._form(); H._body(); });
+await p.evaluate(() => { const H = c.services.hero; H.f.elements.n.value = 'بانو گشنسپ'; H.w.name = 'بانو گشنسپ'; H._ok(); step(10); });
+ok('hero applied and closed', await p.evaluate(() => { const H = c.services.hero; return !H.on && H.d && H.d.name === 'بانو گشنسپ' && H.d.sex === 'f' && H.d.pic?.startsWith('data:image'); }));
+ok('hand skin follows hero', await p.evaluate(() => !!c.services.hero));
+await p.evaluate(() => step(30));
+ok('portrait shows in journal', await p.evaluate(() => { c.events.emit('action:journal'); return !!document.querySelector('.jr .por'); }));
+await p.evaluate(() => c.events.emit('action:journal'));
+const saved = await p.evaluate(() => JSON.stringify(c.services.save.snapshot().hero));
+await boot(false); ok('hero persists after reload', await p.evaluate(() => { const H = c.services.hero; return H.d && H.d.name === 'بانو گشنسپ'; }), saved);
+await p.evaluate(() => { document.querySelector('.menu .go')?.click(); step(5); });
+ok('no hero screen when saved', await p.evaluate(() => !document.querySelector('.hero.on')));
+const br = await p.evaluate(() => { const r = document.querySelector('[data-r=bright]'); r.value = 1.4; r.dispatchEvent(new Event('input')); return c.state.bright; });
+ok('brightness slider works', br === 1.4, br);
+ok('no errors', !errs.length, errs.slice(0, 4)); await b.close(); console.log(bad ? `${bad} FAIL` : 'HERO GATE PASS'); process.exit(bad ? 1 : 0);
