@@ -14,7 +14,8 @@
     "world": "node tools/world.mjs",
     "music": "node tools/audio.mjs",
     "trailer": "node tools/trailer.mjs",
-    "arda": "node tools/arda.mjs"
+    "arda": "node tools/arda.mjs",
+    "bundle": "node tools/bundle_smoke.mjs"
   },
   "keywords": [],
   "author": "",
