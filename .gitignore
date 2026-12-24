@@ -1,3 +1,6 @@
 node_modules/
 *.log
 .DS_Store
+desktop/release/
+desktop/dist/
+desktop/node_modules/
